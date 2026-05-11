@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>妈妈的学习乐园</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <style>
+        body { touch-action: manipulation; -webkit-user-select: none; background: #fdfaf6; }
+        .btn-card { box-shadow: 0 8px 0 #cbd5e1; transition: all 0.1s; }
+        .btn-card:active { transform: translateY(4px); box-shadow: 0 4px 0 #cbd5e1; }
+    </style>
+</head>
+<body class="h-screen flex flex-col p-4">
+
+    <header class="flex justify-between items-center mb-4 px-2">
+        <div class="text-xs text-gray-400">学习进度</div>
+        <div id="sync-status" class="text-[10px] bg-green-100 text-green-600 px-2 py-1 rounded-full font-bold">● 已连接云端</div>
+    </header>
+
+    <main class="flex-grow flex flex-col items-center justify-center">
+        <div class="bg-white w-full max-w-sm rounded-[50px] shadow-xl p-8 border-4 border-orange-100 flex flex-col items-center">
+            <div id="word" class="text-9xl font-black text-gray-800 mb-2">米</div>
+            <div id="pinyin" class="text-3xl text-orange-400 font-mono mb-6">mǐ</div>
+            <div id="meaning" class="bg-orange-50 text-orange-700 px-6 py-3 rounded-2xl text-lg font-medium text-center">
+                “我们要吃饭”
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-6 w-full max-w-sm mt-8">
+            <button onclick="handleSpeak()" class="btn-card bg-blue-500 text-white h-32 rounded-[35px] flex flex-col items-center justify-center">
+                <span class="text-4xl">🔊</span>
+                <span class="mt-2 font-bold">听声音</span>
+            </button>
+            <button onclick="handleNext()" class="btn-card bg-green-500 text-white h-32 rounded-[35px] flex flex-col items-center justify-center">
+                <span class="text-4xl">✅</span>
+                <span class="mt-2 font-bold">记住了</span>
+            </button>
+        </div>
+    </main>
+
+    <footer class="mt-6 bg-white rounded-[40px] p-6 shadow-2xl border border-gray-100">
+        <div class="flex items-center gap-4">
+            <div class="w-16 h-16 bg-red-500 rounded-full flex items-center justify-center shadow-lg">
+                <span class="text-2xl text-white">🎙️</span>
+            </div>
+            <div class="flex-grow">
+                <div id="chat-bubble" class="text-sm text-gray-600 bg-gray-50 p-3 rounded-2xl">
+                    妈妈加油！认完这个字就休息一下。
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // --- 已填入你提供的配置 ---
+        const SB_URL = "https://puywenxhsznoxjczmvoy.supabase.co"; 
+        const SB_KEY = "Sb_publishable_7H5V4hT0CwrJwpqza7DPww__Y6nPQDT"; 
+        const _supabase = supabase.createClient(SB_URL, SB_KEY);
+
+        const vocabulary = [
+            { w: '米', p: 'mǐ', m: '吃饭的大米', s: '大米的米。妈妈，我们要吃饭。' },
+            { w: '肉', p: 'ròu', m: '买肉的肉', s: '猪肉的肉。去菜市场买肉吃。' },
+            { w: '家', p: 'jiā', m: '重庆的家', s: '家庭的家。我们在重庆的家。' },
+            { w: '车', p: 'chē', m: '坐车的车', s: '汽车的车。坐轻轨也是坐车。' }
+        ];
+        let cur = 0;
+
+        function handleSpeak() {
+            const item = vocabulary[cur];
+            const utter = new SpeechSynthesisUtterance(item.s);
+            utter.lang = 'zh-CN';
+            utter.rate = 0.8;
+            window.speechSynthesis.speak(utter);
+        }
+
+        async function handleNext() {
+            const wordStr = vocabulary[cur].w;
+
+            // 存入你在 Supabase 建好的“研究记录”表
+            try {
+                const { error } = await _supabase
+                    .from('研究记录')
+                    .insert([{ 单词: wordStr }]);
+                
+                if (error) throw error;
+                console.log("保存成功");
+            } catch (e) {
+                console.error("保存失败，请检查是否禁用了 RLS:", e);
+            }
+
+            cur = (cur + 1) % vocabulary.length;
+            updateUI();
+            window.speechSynthesis.speak(new SpeechSynthesisUtterance("妈妈真棒！"));
+        }
+
+        function updateUI() {
+            const item = vocabulary[cur];
+            document.getElementById('word').innerText = item.w;
+            document.getElementById('pinyin').innerText = item.p;
+            document.getElementById('meaning').innerText = `“${item.m}”`;
+        }
+
+        window.onload = updateUI;
+    </script>
+</body>
+</html>
